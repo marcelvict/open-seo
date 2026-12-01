@@ -140,12 +140,12 @@ function stripAnsi(text: string) {
 function run(
   bin: string,
   args: string[],
-  env: NodeJS.ProcessEnv,
+  env: Record<string, string | undefined>,
   job: Job,
   timeoutMs: number,
 ): Promise<number> {
   return new Promise((resolveExit, reject) => {
-    const child = spawn(bin, args, { env, stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(bin, args, { env: env as NodeJS.ProcessEnv, stdio: ["ignore", "pipe", "pipe"] });
     job.child = child;
     const timer = setTimeout(() => child.kill("SIGKILL"), timeoutMs);
     const onData = (buf: Buffer) => {
@@ -178,7 +178,7 @@ export function deepAudit(): Plugin {
   const bin = process.env.SQUIRREL_BIN ?? "squirrel";
   let current: Job | undefined;
 
-  const squirrelEnv = (): NodeJS.ProcessEnv => ({
+  const squirrelEnv = (): Record<string, string | undefined> => ({
     PATH: process.env.PATH,
     // squirrel keeps its config and crawl cache under $HOME/.squirrel; keep it
     // on the reports volume so it survives container restarts.
