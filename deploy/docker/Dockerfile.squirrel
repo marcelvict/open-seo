@@ -1,0 +1,37 @@
+# OpenSEO + squirrelscan "Deep Audit" tab (local fork, not upstream).
+#
+# Layers this fork's source over the official legacy image of the SAME release,
+# reusing its node_modules, and adds the squirrel CLI. The entrypoint rebuilds
+# the app from /app at first start of every new container, so the copied
+# source is what runs.
+#
+# Build from a clean tree (git archive keeps .git and local junk out):
+#   git archive --format=tar HEAD | docker build -f deploy/docker/Dockerfile.squirrel -t open-seo-squirrel:<tag> -
+#
+# On an upstream update: rebase onto the new tag, then bump BASE_IMAGE to that
+# release's digest. The lockfile check below fails the build if they disagree.
+
+# v0.1.32 (revision 6f68494e92a695db17f4b22da25e84b9bf1e582c)
+ARG BASE_IMAGE=ghcr.io/every-app/open-seo@sha256:a4a5689b5e10d3a7842564d32e40e31d2e198884f4e292680062e1e6b6ebdf40
+FROM ${BASE_IMAGE}
+
+ARG SQUIRREL_VERSION=0.0.191
+ARG SQUIRREL_SHA256=fe84166988558db3056fbb748f2b2568822b4eea8c56f15c3e881c08a00b78cd
+RUN curl -fsSL --proto '=https' --tlsv1.2 -o /usr/local/bin/squirrel \
+      "https://github.com/squirrelscan/squirrelscan/releases/download/v${SQUIRREL_VERSION}/squirrel-${SQUIRREL_VERSION}-linux-x64" \
+ && echo "${SQUIRREL_SHA256}  /usr/local/bin/squirrel" | sha256sum -c - \
+ && chmod 0755 /usr/local/bin/squirrel \
+ && cp /app/pnpm-lock.yaml /tmp/base-pnpm-lock.yaml
+
+COPY . /app
+
+# node_modules come from the base image, so the fork must be on the same
+# dependency set as the base release.
+RUN cmp -s /tmp/base-pnpm-lock.yaml /app/pnpm-lock.yaml \
+ || (echo "pnpm-lock.yaml differs from the base image: bump BASE_IMAGE to the release this branch is rebased on." >&2; exit 1) \
+ && rm /tmp/base-pnpm-lock.yaml
+
+ENV DEEP_AUDIT_DIR=/app/squirrel-reports \
+    SQUIRREL_BIN=/usr/local/bin/squirrel \
+    NO_TELEMETRY=1
+VOLUME /app/squirrel-reports

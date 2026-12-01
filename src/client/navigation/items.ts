@@ -11,6 +11,7 @@ import {
   MapPin,
   MessageSquare,
   Search,
+  ScanSearch,
   TrendingUp,
 } from "lucide-react";
 import { linkOptions } from "@tanstack/react-router";
@@ -64,6 +65,11 @@ const projectNavItems = [
     to: "/p/$projectId/audit" as const,
     label: "Site Audit",
     icon: ClipboardCheck,
+  },
+  {
+    to: "/p/$projectId/deep-audit" as const,
+    label: "Deep Audit (squirrelscan)",
+    icon: ScanSearch,
   },
   {
     to: "/p/$projectId/ai-visibility" as const,
@@ -154,6 +160,7 @@ export function getProjectNavGroups(projectId: string) {
         byPath("/p/$projectId/local-seo"),
         byPath("/p/$projectId/saved"),
         byPath("/p/$projectId/audit"),
+        byPath("/p/$projectId/deep-audit"),
       ],
     },
     {
