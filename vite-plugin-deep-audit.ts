@@ -58,7 +58,6 @@ for (const [net, prefix] of [
   blocked.addSubnet(net, prefix, "ipv4");
 for (const [net, prefix] of [
   ["::", 127], // :: and ::1
-  ["::ffff:0:0", 96], // IPv4-mapped; checked again as IPv4 below
   ["64:ff9b::", 96],
   ["fc00::", 7],
   ["fe80::", 10],
